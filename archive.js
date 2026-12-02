@@ -9,11 +9,15 @@ export async function extractBinary(buf, assetSuffix, exeName, destination) {
     const archive = new Archive(buf);
     for (const entry of archive.entries()) {
       const path = entry.path();
-      if (
-        path &&
-        basename(path) === exeName &&
-        entry.header().entryType() === EntryType.Regular
-      ) {
+      if (path && basename(path) === exeName) {
+        const type = entry.header().entryType();
+        if (type !== EntryType.Regular && type !== EntryType.Continuous) {
+          const typeName =
+            Object.keys(EntryType).find((k) => EntryType[k] === type) ?? type;
+          throw new Error(
+            `Expected ${exeName} to be a regular file in the downloaded archive, found a ${typeName} entry`
+          );
+        }
         await writeFile(destination, entry.asBytes(), { mode: 0o755 });
         return;
       }

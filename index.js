@@ -2,7 +2,7 @@ import { endianness } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { platform, arch } from "node:process";
-import { mkdir, mkdtemp, rename, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rename, rm, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
 import { extractBinary } from "./archive.js";
@@ -10,6 +10,25 @@ import { extractBinary } from "./archive.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const TAG = "v0.5.1";
+
+// Temporary download directories older than this are assumed to be left over
+// from an interrupted install, rather than belonging to one still in progress.
+const STALE_DOWNLOAD_MS = 60 * 60 * 1000;
+
+async function removeStaleDownloads(exeDir) {
+  const now = Date.now();
+  for (const name of await readdir(exeDir)) {
+    if (!name.startsWith("download-")) continue;
+    const dir = join(exeDir, name);
+    try {
+      if (now - (await stat(dir)).mtimeMs > STALE_DOWNLOAD_MS) {
+        await rm(dir, { recursive: true, force: true });
+      }
+    } catch {
+      // Another process may have removed it already.
+    }
+  }
+}
 
 async function getWeval() {
   const knownPlatforms = {
@@ -52,6 +71,8 @@ async function getWeval() {
     process.exit(1);
   }
   const buf = new Uint8Array(await data.arrayBuffer());
+
+  await removeStaleDownloads(exeDir);
 
   // Publish the executable only after it is completely written.
   const tempDir = await mkdtemp(join(exeDir, "download-"));
