@@ -1,0 +1,29 @@
+{
+  "name": "@bytecodealliance/weval",
+  "version": "0.5.1",
+  "description": "The WebAssembly partial evaluator",
+  "type": "module",
+  "files": ["index.js", "archive.js"],
+  "scripts": {
+    "test": "node --test test/archive.test.mjs",
+    "version": "node ./update.js $npm_package_version"
+  },
+  "dependencies": {
+    "@napi-rs/lzma": "^1.1.2",
+    "fflate": "^0.8.3",
+    "tar-stream": "^3.3.0"
+  },
+  "main": "index.js",
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytecodealliance/weval.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bytecodealliance/weval/issues"
+  },
+  "homepage": "https://github.com/bytecodealliance/weval#readme"
+}
