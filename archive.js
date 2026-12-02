@@ -1,23 +1,22 @@
-import { createWriteStream } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { basename } from "node:path";
-import { pipeline } from "node:stream/promises";
 
-import xz from "@napi-rs/lzma/xz";
+import { Archive, EntryType } from "@napi-rs/tar";
 import { unzipSync } from "fflate";
-import tar from "tar-stream";
 
 export async function extractBinary(buf, assetSuffix, exeName, destination) {
   if (assetSuffix === "tar.xz") {
-    const archive = tar.extract();
-    archive.end(await xz.decompress(buf));
-    for await (const entry of archive) {
-      const { type, name } = entry.header;
-      if (type === "file" && basename(name) === exeName) {
-        await pipeline(entry, createWriteStream(destination, { mode: 0o755 }));
+    const archive = new Archive(buf);
+    for (const entry of archive.entries()) {
+      const path = entry.path();
+      if (
+        path &&
+        basename(path) === exeName &&
+        entry.header().entryType() === EntryType.Regular
+      ) {
+        await writeFile(destination, entry.asBytes(), { mode: 0o755 });
         return;
       }
-      entry.resume();
     }
   } else {
     const entries = unzipSync(buf, {
