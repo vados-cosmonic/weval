@@ -1,0 +1,10 @@
+{
+  "tag": "v0.5.1",
+  "sha256": {
+    "x86_64-windows": "957509cfc9cf864b682221baf5ba896458c689f3f23b4af90d54dc3f71129eb9",
+    "aarch64-macos": "10068ba146171f8729cdeeabe3449791ad8d50d33406b5ec544837704cc4b17b",
+    "x86_64-macos": "ae8d03dfde1d49e0a48b40130deffbcdb8b6b80d58d095510460ccb23365ab01",
+    "x86_64-linux": "ed36a23a4e7f5fdd72659c68647427ab9aee137278e2439bddd813de7db1e2c8",
+    "aarch64-linux": "5f0c9b220084ab8065f951ca269c72c40596f65f19b14c39bfec5ccce119def6"
+  }
+}

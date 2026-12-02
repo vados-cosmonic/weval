@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, parse } from "node:path";
 import { platform, arch } from "node:process";
 import { mkdir, chmod } from "node:fs/promises";
-import { existsSync, createWriteStream } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, createWriteStream, readFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
@@ -13,7 +14,11 @@ import xz from "@napi-rs/lzma/xz";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const TAG = "v0.5.1";
+// The release to download and the SHA-256 of each platform's asset, written by
+// update.js when the package version is bumped.
+const { tag: TAG, sha256: SHA256 } = JSON.parse(
+  readFileSync(join(__dirname, "release.json"), "utf8")
+);
 
 async function decompressArchive(buf, assetSuffix, exeDir, exeName) {
   if (assetSuffix === "tar.xz") {
@@ -83,6 +88,13 @@ async function getWeval() {
     process.exit(1);
   }
   const buf = new Uint8Array(await data.arrayBuffer());
+
+  const digest = createHash("sha256").update(buf).digest("hex");
+  if (digest !== SHA256[platformName]) {
+    throw new Error(
+      `Checksum mismatch for ${downloadUrl}: expected ${SHA256[platformName]}, got ${digest}`
+    );
+  }
 
   await decompressArchive(buf, assetSuffix, exeDir, exeName);
 
