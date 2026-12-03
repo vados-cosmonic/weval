@@ -152,7 +152,9 @@ jobs:
 
       - name: Pack npm package
         working-directory: npm/weval
-        run: npm pack --pack-destination "$RUNNER_TEMP/npm"
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm"
+          npm pack --pack-destination "$RUNNER_TEMP/npm"
 
       - name: Test npm package
         env:
