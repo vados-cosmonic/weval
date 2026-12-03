@@ -1,10 +1,6 @@
 name: CI
 
-on:
-  pull_request:
-  # create-release-pr.yml dispatches this on release PRs it opens with
-  # GITHUB_TOKEN, since those don't trigger `pull_request` workflows.
-  workflow_dispatch:
+on: pull_request
 
 permissions:
   contents: read
