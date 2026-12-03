@@ -27,11 +27,6 @@ jobs:
         include:
         - build: x86_64-linux
           os: ubuntu-latest
-        - build: x86_64-macos
-          os: macos-latest
-          target: x86_64-apple-darwin
-        - build: aarch64-macos
-          os: macos-latest
         - build: x86_64-windows
           os: windows-latest
         - build: x86_64-mingw
@@ -80,14 +75,6 @@ jobs:
       # Download all the artifacts that we'll be publishing. Should keep an eye on
       # the `download-artifact` repository to see if we can ever get something
       # like "download all artifacts" or "download this list of artifacts"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: bins-x86_64-macos
-          path: dist
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: bins-aarch64-macos
-          path: dist
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bins-x86_64-windows
