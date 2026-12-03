@@ -237,8 +237,8 @@ async function testNpm([tarball, distDir]) {
   writeFileSync(join(project, "package.json"), JSON.stringify({ name: "weval-npm-test", private: true, type: "module" }));
   run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", resolve(tarball)], { cwd: project });
 
-  // ci/build-tarballs.sh names binaries after the tag they were built for, or
-  // `dev` for untagged builds.
+  // The binaries are named after the tag they were built for: `dev` unless
+  // this is a tagged build.
   const expectedUrl = `https://github.com/${lib.UPSTREAM_REPOSITORY}/releases/download/${tag}/${lib.releaseAssetName(tag, platform)}`;
   const requested = [];
   globalThis.fetch = async (url) => {
@@ -269,11 +269,25 @@ function releaseAssets(distDir, tag) {
   return files;
 }
 
-// Create (or, on a re-run, update) the GitHub release for this tag.
+// Create (or, on a re-run, update) the GitHub release for this run.
 function githubRelease([distDir]) {
   const repository = ghRepo();
+  const kind = requireEnv("KIND");
   const tag = requireEnv("TAG");
   const gh = (...args) => run("gh", [...args, "--repo", repository]);
+
+  if (kind === "dev") {
+    const sha = requireEnv("GITHUB_SHA");
+    const files = releaseAssets(distDir, "dev");
+    if (tryCapture("gh", ["release", "view", "dev", "--repo", repository, "--json", "id"]) !== null) {
+      gh("release", "delete", "dev", "--yes", "--cleanup-tag");
+    }
+    gh("release", "create", "dev", ...files, "--target", sha, "--prerelease", "--latest=false",
+      "--title", "dev", "--notes", `Rolling build of \`main\` at ${sha}.`);
+    return;
+  }
+  if (kind !== "release") throw new Error(`Unexpected run kind [${kind}]`);
+
   const version = lib.versionFromTag(tag);
   const files = releaseAssets(distDir, tag);
   if (tryCapture("gh", ["release", "view", tag, "--repo", repository, "--json", "id"]) !== null) {

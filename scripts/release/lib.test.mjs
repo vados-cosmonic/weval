@@ -132,10 +132,11 @@ test("releaseRunMetadata: tags are releases, published only upstream", () => {
   assert.throws(() => run({ refType: "tag", refName: "dev" }), /Invalid release tag/);
 });
 
-test("releaseRunMetadata: anything but a tag is a check", () => {
-  const main = run({});
-  assert.equal(main.kind, "check");
-  assert.equal(main["run-publish"], "false");
+test("releaseRunMetadata: main is dev, PRs are checks", () => {
+  const dev = run({});
+  assert.equal(dev.kind, "dev");
+  assert.equal(dev.tag, "dev");
+  assert.equal(dev["run-publish"], "false");
 
   const pr = run({ eventName: "pull_request", refName: "12/merge", headRef: "feature" });
   assert.equal(pr.kind, "check");

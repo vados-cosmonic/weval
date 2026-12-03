@@ -162,6 +162,7 @@ export function setPackageJsonVersion(text, version) {
 // - `release`: running on a `v*` tag. Build, create the GitHub release and
 //   publish. Outside the upstream repository publishing is a dry run, so forks
 //   can exercise the whole pipeline.
+// - `dev`: a push to `main`, which refreshes the rolling `dev` GitHub release.
 // - `check`: anything else (pull requests, branches). Build and test only;
 //   release prep branches additionally dry-run publishing.
 export function releaseRunMetadata({
@@ -181,6 +182,8 @@ export function releaseRunMetadata({
       throw new Error(`Tag [${refName}] does not match the repository version [${manifestVersion}]`);
     }
     kind = "release";
+  } else if (eventName === "push" && refName === "main") {
+    kind = "dev";
   }
 
   const branch = eventName === "pull_request" ? headRef : refName;
@@ -189,7 +192,7 @@ export function releaseRunMetadata({
   return {
     kind,
     version,
-    tag: `v${version}`,
+    tag: kind === "dev" ? "dev" : `v${version}`,
     "is-prerelease": String(isPrerelease(version)),
     "npm-dist-tag": npmDistTag(version),
     // Whether the publish jobs run, and whether they really publish.
