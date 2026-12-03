@@ -1,0 +1,48 @@
+name: Tag release
+
+# Tags a merged release PR (from create-release-pr.yml) and starts release.yml
+# on the tag. Can also be run by hand to tag a commit that has already been
+# bumped to the given version.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to tag, without a leading `v` (ex. `0.6.0`)
+        required: true
+        type: string
+      ref:
+        description: Commit to tag (defaults to the branch this is run on)
+        required: false
+        type: string
+
+permissions: {}
+
+# No concurrency group: every closed PR runs this workflow, and a queued run
+# would cancel a pending one. Creating the tag is idempotent anyway.
+
+jobs:
+  tag-release:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'prep-release-v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      # To create the tag.
+      contents: write
+      # To dispatch release.yml.
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || inputs.ref || github.sha }}
+          persist-credentials: false
+
+      # Validates the release PR, checks the manifests match the version, then
+      # tags the commit and dispatches release.yml on the tag.
+      - name: Tag release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs tag

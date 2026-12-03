@@ -1,0 +1,98 @@
+name: Create release PR
+
+# Opens a PR that bumps every manifest to the given version and adds its
+# CHANGELOG.md section. Merging that PR tags the release (tag-release.yml),
+# which builds and publishes it (release.yml).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without a leading `v` (ex. `0.6.0`, `0.6.0-rc.0`)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  create-release-pr:
+    # Releases are only cut from the default branch.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    permissions:
+      # To push the release branch and open the PR.
+      contents: write
+      pull-requests: write
+      # To label the PR.
+      issues: write
+      # To dispatch the PR's checks (see the last step).
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The changelog needs the history and tags since the last release.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: git-cliff
+          fallback: none
+
+      - name: Bump version
+        id: bump
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release.mjs bump "$VERSION"
+
+      - name: Update changelog
+        env:
+          # Lets git-cliff look up the PR for each commit.
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: node scripts/release.mjs changelog "$VERSION"
+
+      - name: Create release PR
+        id: pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          # PRs opened with GITHUB_TOKEN don't trigger workflows. If there's a
+          # RELEASE_PAT secret it's used instead, otherwise the checks are
+          # dispatched below.
+          token: ${{ secrets.RELEASE_PAT || github.token }}
+          branch: ${{ steps.bump.outputs.branch }}
+          commit-message: ${{ steps.bump.outputs.title }}
+          title: ${{ steps.bump.outputs.title }}
+          signoff: true
+          labels: release-pr
+          assignees: ${{ github.actor }}
+          body: |
+            Release prep for weval `${{ steps.bump.outputs.tag }}` (from `${{ steps.bump.outputs.current-version }}`).
+
+            - [ ] Review the `CHANGELOG.md` section for this release and edit it if needed.
+              It's used as the GitHub release notes.
+
+            Once this PR is merged:
+
+            1. `tag-release.yml` tags the merge commit as `${{ steps.bump.outputs.tag }}`.
+            2. `release.yml` builds the binaries, creates the GitHub release, and publishes to crates.io and npm.
+
+            ---
+            Created by the [`create-release-pr`](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) workflow, run by @${{ github.actor }}.
+
+      - name: Run checks on the release PR
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_RELEASE_PAT: ${{ secrets.RELEASE_PAT != '' }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
+          PR_URL: ${{ steps.pr.outputs.pull-request-url }}
+        run: |
+          if [ "$HAS_RELEASE_PAT" != "true" ]; then
+            gh workflow run ci.yml --ref "$BRANCH"
+            gh workflow run release.yml --ref "$BRANCH"
+          fi
+          echo "Release PR: $PR_URL" >> "$GITHUB_STEP_SUMMARY"
