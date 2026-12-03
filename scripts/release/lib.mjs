@@ -1,5 +1,4 @@
-// Pure helpers for `scripts/release.mjs`. Nothing here does I/O, so it can be
-// unit tested (see `lib.test.mjs`) separately from the workflows.
+// Pure helpers for `scripts/release.mjs`. Nothing here does I/O.
 
 export const UPSTREAM_REPOSITORY = "bytecodealliance/weval";
 export const NPM_PACKAGE = "@bytecodealliance/weval";

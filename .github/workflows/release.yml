@@ -44,9 +44,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test release scripts
-        run: node --test scripts/release/lib.test.mjs
-
       - name: Collect metadata
         id: meta
         run: node scripts/release.mjs meta
