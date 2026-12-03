@@ -43,24 +43,15 @@ See the API in `include/weval.h` for more.
 
 ### Releasing
 
-Releases are automated with GitHub Actions:
-
-1. Run the [`create-release-pr`](.github/workflows/create-release-pr.yml)
+1. Run the [Create release PR](.github/workflows/create-release-pr.yml)
    workflow from the Actions tab with the version to release (ex. `0.6.0`, or
-   `0.6.0-rc.0` for a prerelease). It opens a `release: weval v<version>` PR
-   that bumps the version in `Cargo.toml`, `Cargo.lock` and `npm/weval/`, and
-   adds the release's section to `CHANGELOG.md`.
-2. Review the PR (edit the changelog if needed) and merge it once CI passes.
-3. [`tag-release`](.github/workflows/tag-release.yml) tags the merge commit as
-   `v<version>` and starts [`release`](.github/workflows/release.yml) on the
-   tag, which builds the binaries, creates the GitHub release, and publishes
-   the crate to crates.io and the package to npm.
-
-If a release fails part way through, re-run the failed jobs of the `release`
-workflow run; publishing skips anything that has already been published.
-
-`node scripts/release.mjs help` lists the commands the workflows use, which
-can also be run locally.
+   `0.6.0-rc.0` for a prerelease). It opens a PR that bumps the version in
+   `Cargo.toml`, `Cargo.lock` and `npm/weval/`, and updates `CHANGELOG.md`.
+2. Review and merge the PR.
+3. [Tag release](.github/workflows/tag-release.yml) then tags the merge commit
+   as `v<version>` and starts the [Release](.github/workflows/release.yml)
+   workflow on it, which creates the GitHub release and publishes to crates.io
+   and npm.
 
 ### Further Details
 

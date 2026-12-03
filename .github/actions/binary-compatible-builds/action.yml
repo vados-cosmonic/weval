@@ -2,7 +2,7 @@ name: 'Set up an AlmaLinux 8 container to build releases in'
 description: 'Set up an AlmaLinux 8 container to build releases in'
 
 runs:
-  using: node24
+  using: node12
   main: 'main.js'
 inputs:
   name:

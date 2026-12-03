@@ -1,4 +1,4 @@
-# git-cliff configuration for CHANGELOG.md, used by `scripts/release.mjs changelog`.
+# git-cliff configuration for CHANGELOG.md, used by create-release-pr.yml.
 #
 # https://git-cliff.org/docs/configuration
 
@@ -22,7 +22,7 @@ body = """
 * {% if commit.scope %}*({{ commit.scope }})* {% endif %}\
   {% if commit.breaking %}[**breaking**] {% endif %}\
   {{ commit.message | split(pat="\n") | first | trim }}\
-  {% if commit.remote.username and not commit.merge_commit %} by @{{ commit.remote.username }}{% endif %}\
+  {% if commit.remote.username %} by @{{ commit.remote.username }}{% endif %}\
   {% if commit.remote.pr_number %} in #{{ commit.remote.pr_number }}{% endif %}
 {%- endfor %}
 {% endfor %}
@@ -37,15 +37,7 @@ protect_breaking_commits = false
 filter_commits = false
 topo_order = false
 sort_commits = "newest"
-# Overridden by `scripts/release.mjs changelog` depending on the release.
 tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
-# weval merges pull requests with merge commits. `scripts/release.mjs changelog`
-# skips the commits merged in from the PR branches, and the merge commits are
-# rewritten to their PR title here, so each PR shows up once. (The author of a
-# merge commit is whoever merged it, so it isn't credited.)
-commit_preprocessors = [
-  { pattern = "^Merge pull request #[0-9]+ from \\S+\n\n", replace = "" },
-]
 commit_parsers = [
   { message = "^Merge (pull request|branch)", skip = true },
   { message = "^(release|Release)", skip = true },
